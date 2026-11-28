@@ -1,0 +1,130 @@
+---
+// Every logo is a trimmed, pure-white knockout on transparency. Files in /sponsors are at most
+// 160px tall; Magnific reuses the 2000x328 site header asset. `w`/`h` must match each file's pixel size.
+// `height` is the rendered height per logo so marks and wordmarks read at a similar visual weight.
+const sponsors = [
+  { name: "Magnific", logo: "/magnific-logo.png", w: 2000, h: 328, height: 30, href: "https://magnific.com/?utm_source=gento.ca" },
+  { name: "Moonlite Labs", logo: "/sponsors/moonlite-labs.png", w: 154, h: 160, height: 60 },
+  { name: "Queen One Studios", logo: "/sponsors/queen-one-studios.png", w: 1200, h: 86, height: 24 },
+  { name: "Invisible VFX", logo: "/sponsors/invisible-vfx.png", w: 672, h: 160, height: 46 },
+  { name: "Kizen", logo: "/sponsors/kizen.png", w: 524, h: 160, height: 34 },
+  { name: "Pruna AI", logo: "/sponsors/pruna-ai.png", w: 548, h: 160, height: 44, href: "https://www.pruna.ai/?utm_source=gento.ca" },
+  { name: "PopIn", logo: "/sponsors/popin.png", w: 447, h: 160, height: 42 },
+];
+// Two identical copies make the translateX(-50%) loop seamless.
+const copies = [false, true];
+---
+<section class="sponsor-band" aria-label="Sponsors and partners">
+  <div class="container sponsor-band-inner">
+    <span class="eyebrow">Sponsors &amp; Partners</span>
+    <div class="sponsor-marquee">
+      <div class="sponsor-track">
+        {copies.map((dupe) =>
+          sponsors.map((s) => {
+            const img = (
+              <img
+                src={s.logo}
+                alt={dupe ? "" : s.name}
+                width={s.w}
+                height={s.h}
+                style={`--h:${s.height}px;`}
+                decoding="async"
+              />
+            );
+            return s.href ? (
+              <a
+                class:list={["sponsor-logo", { "is-dupe": dupe }]}
+                href={s.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={s.name}
+                aria-hidden={dupe ? "true" : undefined}
+                tabindex={dupe ? -1 : undefined}
+              >
+                {img}
+              </a>
+            ) : (
+              <span class:list={["sponsor-logo", { "is-dupe": dupe }]} aria-hidden={dupe ? "true" : undefined}>
+                {img}
+              </span>
+            );
+          })
+        )}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Focusing a link stops the loop and the browser scrolls the clipped marquee to reveal it.
+  // Undo that scroll when focus leaves, otherwise the offset persists and the loop shows a gap at its seam.
+  document.querySelectorAll<HTMLElement>(".sponsor-marquee").forEach((m) => {
+    m.addEventListener("focusout", (e) => {
+      if (m.contains(e.relatedTarget as Node | null)) return; // still tabbing between logos
+      m.scrollLeft = 0;
+    });
+  });
+</script>
+
+<style>
+  .sponsor-band {
+    padding: 40px 40px;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--line);
+  }
+  .sponsor-band-inner {
+    display: flex;
+    align-items: center;
+    gap: 48px;
+  }
+  .sponsor-band-inner .eyebrow { flex: none; white-space: nowrap; }
+  .sponsor-marquee {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    /* Keeps a keyboard-focused logo clear of the faded edges when the browser scrolls it into view. */
+    scroll-padding-inline: 12%;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  }
+  .sponsor-track {
+    display: flex;
+    align-items: center;
+    width: max-content;
+    gap: 80px;
+    padding-right: 80px;
+    animation: sponsor-scroll 50s linear infinite;
+  }
+  .sponsor-marquee:hover .sponsor-track { animation-play-state: paused; }
+  /* Keyboard focus only (a mouse click should not snap the band): return the track to its start (rather than pausing mid-loop, where early
+     logos sit translated off the left edge) so the browser can scroll any focused logo into view. */
+  .sponsor-marquee:has(:focus-visible) .sponsor-track { animation: none; }
+  .sponsor-marquee:has(:focus-visible) { -webkit-mask-image: none; mask-image: none; }
+  .sponsor-logo { flex: none; display: inline-flex; align-items: center; line-height: 0; }
+  .sponsor-logo img {
+    height: var(--h);
+    width: auto;
+    max-width: none;
+    opacity: 0.85;
+    transition: opacity 0.2s;
+  }
+  a.sponsor-logo:hover img { opacity: 1; }
+  @keyframes sponsor-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sponsor-track { animation: none; width: auto; flex-wrap: wrap; gap: 40px 56px; padding-right: 0; }
+    .sponsor-logo.is-dupe { display: none; }
+    .sponsor-marquee { -webkit-mask-image: none; mask-image: none; }
+  }
+  @media (max-width: 900px) {
+    .sponsor-band { padding: 32px 24px; }
+    .sponsor-band-inner { flex-direction: column; align-items: flex-start; gap: 24px; }
+    .sponsor-marquee { width: 100%; }
+  }
+  @media (max-width: 640px) {
+    .sponsor-logo img { height: calc(var(--h) * 0.72); }
+    .sponsor-track { gap: 56px; padding-right: 56px; }
+  }
+</style>
