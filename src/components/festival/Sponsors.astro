@@ -1,6 +1,6 @@
 ---
-// Every logo is a trimmed, pure-white knockout on transparency, at most 160px tall
-// (Magnific reuses the site header asset). `w`/`h` must match each file's pixel size.
+// Every logo is a trimmed, pure-white knockout on transparency. Files in /sponsors are at most
+// 160px tall; Magnific reuses the 2000x328 site header asset. `w`/`h` must match each file's pixel size.
 // `height` is the rendered height per logo so marks and wordmarks read at a similar visual weight.
 const sponsors = [
   { name: "Magnific", logo: "/magnific-logo.png", w: 2000, h: 328, height: 30, href: "https://magnific.com/?utm_source=gento.ca" },
@@ -59,7 +59,10 @@ const copies = [false, true];
   // Focusing a link stops the loop and the browser scrolls the clipped marquee to reveal it.
   // Undo that scroll when focus leaves, otherwise the offset persists and the loop shows a gap at its seam.
   document.querySelectorAll<HTMLElement>(".sponsor-marquee").forEach((m) => {
-    m.addEventListener("focusout", () => { m.scrollLeft = 0; });
+    m.addEventListener("focusout", (e) => {
+      if (m.contains(e.relatedTarget as Node | null)) return; // still tabbing between logos
+      m.scrollLeft = 0;
+    });
   });
 </script>
 
@@ -93,10 +96,10 @@ const copies = [false, true];
     animation: sponsor-scroll 50s linear infinite;
   }
   .sponsor-marquee:hover .sponsor-track { animation-play-state: paused; }
-  /* Keyboard focus: return the track to its start (rather than pausing mid-loop, where early
+  /* Keyboard focus only (a mouse click should not snap the band): return the track to its start (rather than pausing mid-loop, where early
      logos sit translated off the left edge) so the browser can scroll any focused logo into view. */
-  .sponsor-marquee:focus-within .sponsor-track { animation: none; }
-  .sponsor-marquee:focus-within { -webkit-mask-image: none; mask-image: none; }
+  .sponsor-marquee:has(:focus-visible) .sponsor-track { animation: none; }
+  .sponsor-marquee:has(:focus-visible) { -webkit-mask-image: none; mask-image: none; }
   .sponsor-logo { flex: none; display: inline-flex; align-items: center; line-height: 0; }
   .sponsor-logo img {
     height: var(--h);

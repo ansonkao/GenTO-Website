@@ -1,6 +1,6 @@
 ---
 import FilmStill from "../FilmStill.astro";
-const HERO_VIDEO = "/highlight-reel.mp4";
+const HERO_VIDEO = "https://pub-898d93cc4dc94e9e9feb8f5589df68da.r2.dev/2026-festival-promo.mp4";
 ---
 <section style="padding:80px 40px 120px;position:relative;border-bottom:1px solid var(--line);overflow:hidden;">
   <div class="halo" style="width:700px;height:700px;background:rgba(255,45,146,0.35);top:-200px;right:-100px;"></div>
@@ -21,7 +21,7 @@ const HERO_VIDEO = "/highlight-reel.mp4";
         </p>
       </div>
       <div>
-        <FilmStill seed={4} aspect="1454/720" video={HERO_VIDEO} />
+        <FilmStill seed={4} aspect="16/9" video={HERO_VIDEO} playable />
       </div>
     </div>
   </div>

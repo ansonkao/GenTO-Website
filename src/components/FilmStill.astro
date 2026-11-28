@@ -5,8 +5,13 @@ interface Props {
   aspect?: string;
   image?: string;
   video?: string;
+  /** Click-to-play with sound and native controls, instead of a muted autoplay loop. */
+  playable?: boolean;
 }
-const { seed = 0, aspect = "16/9", image, video } = Astro.props;
+const { seed = 0, aspect = "16/9", image, video, playable = false } = Astro.props;
+const isPlayer = Boolean(video) && playable;
+// The preview frame shown before (and after) playback; #t also makes Safari paint it with preload="metadata".
+const PREVIEW_AT = 0.1;
 const palettes = [
   ["#ff2d92","#00e5ff","#14101c"],["#ffe23a","#ff2d92","#0a0612"],
   ["#00e5ff","#6b2dff","#080410"],["#ff6b2d","#ffe23a","#120818"],
@@ -22,8 +27,20 @@ const x2 = 60 + (seed * 11) % 30;
 const y2 = 70 - (seed * 5) % 30;
 const frame = String(seed + 1).padStart(3, "0");
 ---
-<div style={`position:relative;aspect-ratio:${aspect};overflow:hidden;background:${p[2]};`}>
-  {video ? (
+<div
+  class="film-still"
+  data-film-player={isPlayer ? "" : undefined}
+  style={`position:relative;aspect-ratio:${aspect};overflow:hidden;background:${p[2]};`}
+>
+  {isPlayer ? (
+    <video
+      src={`${video}#t=${PREVIEW_AT}`}
+      data-preview-at={PREVIEW_AT}
+      preload="metadata"
+      playsinline
+      style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;"
+    />
+  ) : video ? (
     <video
       src={video}
       autoplay="true"
@@ -45,11 +62,73 @@ const frame = String(seed + 1).padStart(3, "0");
       <div style={`position:absolute;inset:0;background-image:repeating-linear-gradient(${a2}deg,rgba(0,0,0,0.2) 0 1px,transparent 1px 4px);`}></div>
     </>
   )}
-  <div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,0.7) 100%);"></div>
-  <div style="position:absolute;bottom:10px;left:12px;right:12px;display:flex;justify-content:flex-end;font-family:var(--font-mono);font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:rgba(244,236,255,0.85);">
+  <div class="film-still-overlay" style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,0.7) 100%);"></div>
+  <div class="film-still-overlay" style="position:absolute;bottom:10px;left:12px;right:12px;display:flex;justify-content:flex-end;font-family:var(--font-mono);font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:rgba(244,236,255,0.85);">
     <span style="color:var(--magenta);">● REC</span>
   </div>
-  <div style="position:absolute;top:10px;left:12px;font-family:var(--font-mono);font-size:9px;letter-spacing:0.18em;color:rgba(244,236,255,0.5);">
+  <div class="film-still-overlay" style="position:absolute;top:10px;left:12px;font-family:var(--font-mono);font-size:9px;letter-spacing:0.18em;color:rgba(244,236,255,0.5);">
     [ {frame} ]
   </div>
+  {isPlayer && (
+    <button type="button" class="film-still-play" data-play aria-label="Play video with sound">
+      <span class="film-still-play-icon" aria-hidden="true"></span>
+      <span class="film-still-play-label">Play · Sound on</span>
+    </button>
+  )}
 </div>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-film-player]").forEach((root) => {
+    const video = root.querySelector("video");
+    const play = root.querySelector<HTMLButtonElement>("[data-play]");
+    if (!video || !play) return;
+    const previewAt = Number(video.dataset.previewAt) || 0;
+    const reset = () => {
+      const hadFocus = document.activeElement === video;
+      root.classList.remove("is-playing");
+      video.controls = false;
+      video.currentTime = previewAt;
+      if (hadFocus) play.focus({ preventScroll: true });
+    };
+    play.addEventListener("click", () => {
+      root.classList.add("is-playing");
+      video.controls = true;
+      video.muted = false;
+      video.focus({ preventScroll: true }); // the button disappears, so hand keyboard focus to the player
+      video.play().catch(reset); // e.g. the file failed to load: bring the play button back
+    });
+    video.addEventListener("ended", reset);
+  });
+</script>
+
+<style>
+  .film-still-overlay { pointer-events: none; transition: opacity 0.3s; }
+  .film-still.is-playing .film-still-overlay { opacity: 0; }
+  .film-still-play {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    background: rgba(7, 5, 9, 0.25); border: 0; cursor: pointer; color: var(--ink);
+    transition: background 0.25s;
+  }
+  .film-still-play:hover { background: rgba(7, 5, 9, 0.1); }
+  .film-still-play:focus-visible { outline: 2px solid var(--cyan); outline-offset: -6px; }
+  .film-still.is-playing .film-still-play { display: none; }
+  .film-still-play-icon {
+    position: relative; width: 72px; height: 72px; border-radius: 50%;
+    border: 1px solid rgba(244, 236, 255, 0.7); background: rgba(7, 5, 9, 0.45);
+    backdrop-filter: blur(6px); transition: background 0.25s, border-color 0.25s, transform 0.25s;
+  }
+  .film-still-play-icon::after {
+    content: ""; position: absolute; top: 50%; left: 54%; transform: translate(-50%, -50%);
+    border-style: solid; border-width: 11px 0 11px 18px;
+    border-color: transparent transparent transparent var(--ink);
+  }
+  .film-still-play:hover .film-still-play-icon,
+  .film-still-play:focus-visible .film-still-play-icon {
+    background: var(--magenta); border-color: var(--magenta); transform: scale(1.06);
+  }
+  .film-still-play-label {
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--ink); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+  }
+</style>
