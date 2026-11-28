@@ -6,6 +6,7 @@ import SubHeader from "../../components/SubHeader.astro";
 import CountdownBanner from "../../components/festival/CountdownBanner.astro";
 import MagnificLogo from "../../components/MagnificLogo.astro";
 import FestivalHero from "../../components/festival/FestivalHero.astro";
+import Sponsors from "../../components/festival/Sponsors.astro";
 import Programme from "../../components/festival/Programme.astro";
 import Ethos from "../../components/festival/Ethos.astro";
 import Awards from "../../components/festival/Awards.astro";
@@ -29,7 +30,7 @@ const meta = [
     meta={meta}
     accent="var(--magenta)"
     bgSeed={0}
-    bgImage="/innis-empty.png"
+    bgImage="/innis-full.jpg"
     hasSlotBottom
     fullHeight
     ledeHideMobile
@@ -38,6 +39,7 @@ const meta = [
     <CountdownBanner slot="bottom" />
   </SubHeader>
   <FestivalHero />
+  <Sponsors />
   <Jury />
   <Programme />
   <Ethos />
